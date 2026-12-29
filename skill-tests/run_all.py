@@ -104,7 +104,16 @@ def mechanics_visuals(t):
     r = t.run("mech_plots.py beam --L 2000 --support simply --point 1000:5000 --I 1e6 --out beam")
     t.near("PL/4", r["Mmax_Nmm"], 5000 * 2000 / 4); t.near("PL^3/48EI", abs(r["ymax_mm"]), 5000 * 2000 ** 3 / (48 * 205000 * 1e6))
     r = t.run("mech_plots.py beam --L 1000 --support cantilever --udl 0:1000:2 --I 1e6 --out cant"); t.near("cantilever wL^4/8EI", abs(r["ymax_mm"]), 2 * 1e12 / (8 * 205000 * 1e6)); t.near("cantilever wL^2/2", abs(r["Mmax_Nmm"]), 1e6)
-    t.run("mech_plots.py sn --Sut 690 --Se 280 --out sn"); t.run("mech_plots.py ss --sy 350 --Sut 480 --n 0.18 --out ss"); t.has("mohr.svg", "beam.png", "sn.png", "ss.png")
+    sn = t.run("mech_plots.py sn --Sut 690 --Se 280 --out sn")
+    s1k = 0.9 * 690  # MPa at 10^3 cycles (default fatigue strength fraction)
+    t.near("S-N strength at 1e3 cycles", sn["S_at_1e3"], s1k)
+    t.near("Basquin a (MPa)", sn["a_MPa"], s1k ** 2 / 280)
+    t.near("Basquin b", sn["b"], -math.log10(s1k / 280) / 3)
+    t.near("Basquin fit at 1e3 cycles", sn["a_MPa"] * 1e3 ** sn["b"], s1k)
+    t.near("Basquin fit at 1e6 cycles", sn["a_MPa"] * 1e6 ** sn["b"], 280)
+    ss = t.run("mech_plots.py ss --sy 350 --Sut 480 --n 0.18 --out ss")
+    t.near("Ramberg-Osgood strain at Sut", ss["strain_at_Sut"], 480 / 205000 + 0.002 * (480 / 350) ** (1 / 0.18))
+    t.has("mohr.svg", "beam.png", "sn.png", "ss.png")
 
 
 def design_review_package(t):
